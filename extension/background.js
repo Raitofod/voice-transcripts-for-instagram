@@ -1,4 +1,6 @@
 // Service worker: route transcription requests from Instagram tabs to the offscreen document running Whisper.
+import { isNewer } from "./models.js";
+
 // Concurrent requests share one creation (a second createDocument call would fail).
 let creating = null;
 async function ensureOffscreen() {
@@ -24,8 +26,17 @@ async function sendToOffscreen(msg) {
   }
 }
 
+async function sendIfOffscreen(msg) {
+  if (!(await chrome.offscreen.hasDocument())) return;
+  await chrome.runtime.sendMessage(msg).catch(() => {});
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || typeof msg.type !== "string") return;
+
   if (msg.type === "ig:transcribe") {
+    // Dispatch fire-and-forget to offscreen; results and progress are pushed back via chrome.tabs.sendMessage.
+    // This avoids holding a MV3 sendResponse channel open across long downloads or transcriptions.
     Promise.all([ensureOffscreen(), chrome.storage.local.get(["model", "language"])])
       .then(([, prefs]) => sendToOffscreen({
         type: "off:transcribe",
@@ -35,24 +46,39 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         model: msg.model || prefs.model,
         language: prefs.language,
       }))
-      .then(sendResponse)
+      .then(() => sendResponse({ ok: true }))
       .catch((e) => sendResponse({ error: String((e && e.message) || e) }));
     return true;
   }
-  if (msg.type === "off:progress" && msg.tabId != null) {
-    chrome.tabs.sendMessage(msg.tabId, { ...msg, type: "ig:progress" }).catch(() => {});
+
+  if (msg.type === "ig:cancel") {
+    sendIfOffscreen({ type: "off:cancel", id: msg.id });
+    return;
   }
+
+  if (msg.type === "popup:clearModel") {
+    sendIfOffscreen({ type: "off:clearModel", model: msg.model });
+    return;
+  }
+
+  if ((msg.type === "off:progress" || msg.type === "off:result" || msg.type === "off:error") && msg.tabId != null) {
+    chrome.tabs.sendMessage(msg.tabId, { ...msg, type: msg.type.replace(/^off:/, "ig:") }).catch(() => {});
+    return;
+  }
+
+  if (msg.type === "off:keepalive") {
+    return; // keeps the MV3 service worker awake while a transcription is running
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  sendIfOffscreen({ type: "off:cancelTab", tabId });
 });
 
 // Update check: GitHub installs get no automatic updates, so once a day ask GitHub for the latest release's
 // version number (nothing else is sent) and show a badge on the toolbar icon when it is newer. Can be turned off.
 const LATEST_RELEASE = "https://api.github.com/repos/Raitofod/voice-transcripts-for-instagram/releases/latest";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const isNewer = (a, b) => {
-  const x = a.split(".").map(Number), y = b.split(".").map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  return false;
-};
 
 async function checkForUpdate() {
   const { updateCheck, updateCheckedAt = 0 } = await chrome.storage.local.get(["updateCheck", "updateCheckedAt"]);

@@ -1,4 +1,4 @@
-import { MODELS, DEFAULT_MODEL, LANGUAGES, DEFAULT_LANGUAGE } from "./models.js";
+import { MODELS, DEFAULT_MODEL, LANGUAGES, DEFAULT_LANGUAGE, isNewer } from "./models.js";
 
 const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String)) || key;
 const $ = (id) => document.getElementById(id);
@@ -23,22 +23,29 @@ async function cacheEntries(modelId) {
   return found;
 }
 
-async function cachedBytes(entries) {
+// Read size from Content-Length headers only (avoid loading 700 MB blobs into popup RAM).
+async function cachedBytes(entries, fallbackBytes) {
   let total = 0;
   for (const { cache, req } of entries) {
     const res = await cache.match(req);
-    total += Number(res.headers.get("content-length")) || (await res.blob()).size;
+    if (!res) continue;
+    total += Number(res.headers.get("content-length")) || 0;
   }
-  return total;
+  return total || fallbackBytes;
 }
 
-async function renderModels() {
-  const { model } = await chrome.storage.local.get("model");
-  const selected = MODELS[model] ? model : DEFAULT_MODEL;
+let renderSeq = 0;
+async function renderModels(selectedOverride) {
+  const seq = ++renderSeq;
+  const modelKey = selectedOverride ?? (await chrome.storage.local.get("model")).model;
+  const selected = MODELS[modelKey] ? modelKey : DEFAULT_MODEL;
   const cards = [];
 
   for (const [key, m] of Object.entries(MODELS)) {
     const entries = await cacheEntries(m.id);
+    const bytes = entries.length ? await cachedBytes(entries, m.sizeMB * 1e6) : 0;
+    if (seq !== renderSeq) return; // superseded by a newer render
+
     const card = document.createElement("label");
     card.className = "card" + (key === selected ? " on" : "");
 
@@ -49,7 +56,7 @@ async function renderModels() {
     radio.addEventListener("change", async () => {
       await chrome.storage.local.set({ model: key });
       note.textContent = t("noteSaved");
-      renderModels();
+      renderModels(key);
     });
 
     const name = Object.assign(document.createElement("div"), { className: "name", textContent: t(`model_${key}`) });
@@ -59,19 +66,23 @@ async function renderModels() {
     status.className = "status" + (entries.length ? " ok" : "");
     const text = document.createElement("span");
     text.textContent = entries.length
-      ? t("statusDownloaded", fmt(await cachedBytes(entries)))
+      ? t("statusDownloaded", fmt(bytes))
       : t("statusNotDownloaded", fmt(m.sizeMB * 1e6));
     status.append(text);
 
-    // Only the model that is not in use can be deleted.
-    if (entries.length && key !== selected) {
-      const del = Object.assign(document.createElement("button"), { type: "button", textContent: t("btnDelete") });
+    if (entries.length) {
+      const del = Object.assign(document.createElement("button"), {
+        type: "button",
+        className: "btn-danger",
+        textContent: t("btnDelete"),
+      });
       del.addEventListener("click", async (ev) => {
         ev.preventDefault();
         if (!confirm(t("confirmDelete", t(`model_${key}`)))) return;
         for (const { cache, req } of entries) await cache.delete(req);
+        chrome.runtime.sendMessage({ type: "popup:clearModel", model: key }).catch(() => {});
         note.textContent = t("noteDeleted", t(`model_${key}`));
-        renderModels();
+        renderModels(selected);
       });
       status.append(del);
     }
@@ -79,10 +90,10 @@ async function renderModels() {
     card.append(radio, name, desc, status);
     cards.push(card);
   }
-  $("models").replaceChildren(...cards);
+  if (seq === renderSeq) $("models").replaceChildren(...cards);
 }
 
-async function renderLanguage() {
+function renderLanguage(savedLanguage) {
   const select = $("language");
   const names = new Intl.DisplayNames([chrome.i18n.getUILanguage()], { type: "language" });
   const nameOf = (code) => { try { return names.of(code === "jw" ? "jv" : code); } catch (_) { return code; } };
@@ -91,47 +102,73 @@ async function renderLanguage() {
     new Option(t("languageAuto"), "auto"),
     ...options.map(([code, name]) => new Option(name.charAt(0).toLocaleUpperCase() + name.slice(1), code)),
   );
-  const { language } = await chrome.storage.local.get("language");
-  select.value = language || DEFAULT_LANGUAGE;
+  select.value = savedLanguage || DEFAULT_LANGUAGE;
   select.addEventListener("change", async () => {
     await chrome.storage.local.set({ language: select.value });
     note.textContent = t("noteSaved");
   });
 }
 
-async function renderCompare() {
+function renderCompare(savedCompare) {
   const box = $("compare");
-  box.checked = !!(await chrome.storage.local.get("compare")).compare;
+  box.checked = !!savedCompare;
   box.addEventListener("change", async () => {
     await chrome.storage.local.set({ compare: box.checked });
     note.textContent = t("noteSaved");
   });
 }
 
-// The service worker checks GitHub for a newer release (see background.js); show it here with how to install it.
-const isNewer = (a, b) => {
-  const x = a.split(".").map(Number), y = b.split(".").map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  return false;
-};
-async function renderUpdate() {
-  const box = $("updateCheck");
-  const show = async () => {
-    const { updateCheck, latestVersion } = await chrome.storage.local.get(["updateCheck", "latestVersion"]);
-    box.checked = updateCheck !== false;
-    const available = box.checked && !!latestVersion && isNewer(latestVersion, chrome.runtime.getManifest().version);
-    $("update").hidden = !available;
-    if (available) $("updateText").textContent = t("updateAvailable", latestVersion);
-  };
-  box.addEventListener("change", async () => {
-    await chrome.storage.local.set({ updateCheck: box.checked });
-    note.textContent = t("noteSaved");
-  });
-  chrome.storage.onChanged.addListener((c) => { if (c.latestVersion || c.updateCheck) show(); });
-  await show();
+function renderHistory(transcripts) {
+  const count = transcripts && typeof transcripts === "object" ? Object.keys(transcripts).length : 0;
+  $("historyCount").textContent = t("historyCount", count);
+  $("clearHistory").hidden = count === 0;
 }
 
-renderModels();
-renderLanguage();
-renderCompare();
-renderUpdate();
+function renderUpdateState(updateCheck, latestVersion) {
+  const box = $("updateCheck");
+  box.checked = updateCheck !== false;
+  const available = box.checked && !!latestVersion && isNewer(latestVersion, chrome.runtime.getManifest().version);
+  $("update").hidden = !available;
+  if (available) $("updateText").textContent = t("updateAvailable", latestVersion);
+}
+
+async function renderAccel() {
+  const el = $("accel");
+  let gpu = false;
+  try { gpu = !!(navigator.gpu && (await navigator.gpu.requestAdapter())); } catch (_) {}
+  el.textContent = gpu ? "WebGPU" : "CPU";
+  el.classList.toggle("gpu", gpu);
+  el.hidden = false;
+}
+
+async function init() {
+  const prefs = await chrome.storage.local.get(["model", "language", "compare", "updateCheck", "latestVersion", "transcripts"]);
+  renderModels(prefs.model);
+  renderLanguage(prefs.language);
+  renderCompare(prefs.compare);
+  renderHistory(prefs.transcripts);
+  renderUpdateState(prefs.updateCheck, prefs.latestVersion);
+  renderAccel();
+
+  $("clearHistory").addEventListener("click", async () => {
+    await chrome.storage.local.remove("transcripts");
+    renderHistory(null);
+    note.textContent = t("noteHistoryCleared");
+  });
+
+  $("updateCheck").addEventListener("change", async () => {
+    await chrome.storage.local.set({ updateCheck: $("updateCheck").checked });
+    note.textContent = t("noteSaved");
+  });
+
+  chrome.storage.onChanged.addListener(async (c, area) => {
+    if (area !== "local") return;
+    if (c.latestVersion || c.updateCheck) {
+      const s = await chrome.storage.local.get(["updateCheck", "latestVersion"]);
+      renderUpdateState(s.updateCheck, s.latestVersion);
+    }
+    if (c.transcripts) renderHistory(c.transcripts.newValue);
+  });
+}
+
+init();

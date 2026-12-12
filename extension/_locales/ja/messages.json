@@ -121,5 +121,32 @@
   },
   "footer": {
     "message": "オープンソース · Instagram および Meta とは無関係です"
+  },
+  "btnCancel": {
+    "message": "キャンセル"
+  },
+  "btnRetranscribe": {
+    "message": "再文字起こし"
+  },
+  "errAudioEmpty": {
+    "message": "音声が空か読み込めません。"
+  },
+  "errCancelled": {
+    "message": "文字起こしをキャンセルしました。"
+  },
+  "errExtReloaded": {
+    "message": "拡張機能が更新されました。ページを再読み込み (F5) してもう一度お試しください。"
+  },
+  "historyTitle": {
+    "message": "保存済みの文字起こし"
+  },
+  "historyCount": {
+    "message": "$1 件をローカルに保存"
+  },
+  "btnClearHistory": {
+    "message": "消去"
+  },
+  "noteHistoryCleared": {
+    "message": "保存済みの文字起こしを消去しました。"
   }
 }

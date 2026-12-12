@@ -121,5 +121,32 @@
   },
   "footer": {
     "message": "Open source · Not affiliated with Instagram or Meta"
+  },
+  "btnCancel": {
+    "message": "Cancel"
+  },
+  "btnRetranscribe": {
+    "message": "Re-transcribe"
+  },
+  "errAudioEmpty": {
+    "message": "Audio is empty or unreadable."
+  },
+  "errCancelled": {
+    "message": "Transcription cancelled."
+  },
+  "errExtReloaded": {
+    "message": "Extension was updated. Reload the page (F5) and try again."
+  },
+  "historyTitle": {
+    "message": "Saved transcripts"
+  },
+  "historyCount": {
+    "message": "$1 saved locally"
+  },
+  "btnClearHistory": {
+    "message": "Clear"
+  },
+  "noteHistoryCleared": {
+    "message": "Saved transcripts cleared."
   }
 }

@@ -121,5 +121,32 @@
   },
   "footer": {
     "message": "Açık kaynak · Instagram veya Meta ile bağlantılı değildir"
+  },
+  "btnCancel": {
+    "message": "İptal"
+  },
+  "btnRetranscribe": {
+    "message": "Yeniden yazıya dök"
+  },
+  "errAudioEmpty": {
+    "message": "Ses boş veya okunamıyor."
+  },
+  "errCancelled": {
+    "message": "Yazıya dökme iptal edildi."
+  },
+  "errExtReloaded": {
+    "message": "Uzantı güncellendi. Sayfayı yenileyip (F5) tekrar deneyin."
+  },
+  "historyTitle": {
+    "message": "Kaydedilen dökümler"
+  },
+  "historyCount": {
+    "message": "$1 yerel olarak kaydedildi"
+  },
+  "btnClearHistory": {
+    "message": "Temizle"
+  },
+  "noteHistoryCleared": {
+    "message": "Kaydedilen dökümler temizlendi."
   }
 }

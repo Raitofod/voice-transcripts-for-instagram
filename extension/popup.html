@@ -19,7 +19,10 @@
   header h1 { font-size:14px; margin:0; font-weight:650; }
   header p { margin:2px 0 0; color:var(--muted); font-size:12px; }
   main { padding:4px 16px 8px; }
-  h2 { font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 8px; }
+  h2 { font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 8px; display:flex; align-items:center; justify-content:space-between; }
+
+  .badge { font-size:10px; font-weight:600; letter-spacing:0; text-transform:none; padding:2px 7px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--muted); }
+  .badge.gpu { color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent); }
 
   .card { display:block; position:relative; padding:10px 12px 10px 38px; margin-bottom:8px; border:1px solid var(--line);
     border-radius:10px; background:var(--card); cursor:pointer; transition:border-color .15s, background .15s; }
@@ -30,8 +33,10 @@
   .card .desc { color:var(--muted); font-size:12px; }
   .status { margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); }
   .status.ok span::before { content:"●"; color:var(--ok); margin-right:6px; font-size:9px; vertical-align:1px; }
-  .status button { font:inherit; padding:2px 10px; border-radius:6px; border:1px solid var(--danger); background:transparent; color:var(--danger); cursor:pointer; }
-  .status button:hover { background:var(--danger); color:#fff; }
+  .btn-danger { font:inherit; font-size:12px; padding:2px 10px; border-radius:6px; border:1px solid var(--danger); background:transparent; color:var(--danger); cursor:pointer; white-space:nowrap; }
+  .btn-danger:hover { background:var(--danger); color:#fff; }
+
+  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:12px; color:var(--muted); }
 
   select { width:100%; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 8px; }
   select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
@@ -77,7 +82,7 @@
       <a href="https://github.com/Raitofod/voice-transcripts-for-instagram/releases/latest" target="_blank" rel="noopener" data-i18n="updateDownload"></a>
     </div>
 
-    <h2 data-i18n="sectionModel"></h2>
+    <h2><span data-i18n="sectionModel"></span><span class="badge" id="accel" hidden></span></h2>
     <div id="models"></div>
 
     <h2 data-i18n="sectionLanguage"></h2>
@@ -89,6 +94,12 @@
       <span class="text desc" data-i18n="compareDesc"></span>
       <span class="switch"><input type="checkbox" id="compare"><span></span></span>
     </label>
+
+    <h2 data-i18n="historyTitle"></h2>
+    <div class="row">
+      <span id="historyCount"></span>
+      <button type="button" class="btn-danger" id="clearHistory" data-i18n="btnClearHistory" hidden></button>
+    </div>
 
     <h2 data-i18n="updateTitle"></h2>
     <label class="toggle">

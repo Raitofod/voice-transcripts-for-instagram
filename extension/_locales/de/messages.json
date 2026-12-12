@@ -121,5 +121,32 @@
   },
   "footer": {
     "message": "Open Source · Nicht mit Instagram oder Meta verbunden"
+  },
+  "btnCancel": {
+    "message": "Abbrechen"
+  },
+  "btnRetranscribe": {
+    "message": "Neu transkribieren"
+  },
+  "errAudioEmpty": {
+    "message": "Audio ist leer oder nicht lesbar."
+  },
+  "errCancelled": {
+    "message": "Transkription abgebrochen."
+  },
+  "errExtReloaded": {
+    "message": "Erweiterung wurde aktualisiert. Lade die Seite neu (F5) und versuche es erneut."
+  },
+  "historyTitle": {
+    "message": "Gespeicherte Transkripte"
+  },
+  "historyCount": {
+    "message": "$1 lokal gespeichert"
+  },
+  "btnClearHistory": {
+    "message": "Leeren"
+  },
+  "noteHistoryCleared": {
+    "message": "Gespeicherte Transkripte gelöscht."
   }
 }

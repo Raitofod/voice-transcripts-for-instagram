@@ -121,5 +121,32 @@
   },
   "footer": {
     "message": "Open source · Sans lien avec Instagram ou Meta"
+  },
+  "btnCancel": {
+    "message": "Annuler"
+  },
+  "btnRetranscribe": {
+    "message": "Retranscrire"
+  },
+  "errAudioEmpty": {
+    "message": "Audio vide ou illisible."
+  },
+  "errCancelled": {
+    "message": "Transcription annulée."
+  },
+  "errExtReloaded": {
+    "message": "L'extension a été mise à jour. Rechargez la page (F5) et réessayez."
+  },
+  "historyTitle": {
+    "message": "Transcriptions enregistrées"
+  },
+  "historyCount": {
+    "message": "$1 enregistrée(s) localement"
+  },
+  "btnClearHistory": {
+    "message": "Effacer"
+  },
+  "noteHistoryCleared": {
+    "message": "Transcriptions enregistrées effacées."
   }
 }

@@ -121,5 +121,32 @@
   },
   "footer": {
     "message": "Open source · Non affiliato a Instagram o Meta"
+  },
+  "btnCancel": {
+    "message": "Annulla"
+  },
+  "btnRetranscribe": {
+    "message": "Ritrascrivi"
+  },
+  "errAudioEmpty": {
+    "message": "Audio vuoto o illeggibile."
+  },
+  "errCancelled": {
+    "message": "Trascrizione annullata."
+  },
+  "errExtReloaded": {
+    "message": "L'estensione è stata aggiornata. Ricarica la pagina (F5) e riprova."
+  },
+  "historyTitle": {
+    "message": "Trascrizioni salvate"
+  },
+  "historyCount": {
+    "message": "$1 salvata/e in locale"
+  },
+  "btnClearHistory": {
+    "message": "Cancella"
+  },
+  "noteHistoryCleared": {
+    "message": "Trascrizioni salvate cancellate."
   }
 }
